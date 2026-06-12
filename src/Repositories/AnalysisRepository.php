@@ -65,6 +65,18 @@ class AnalysisRepository
         ]);
     }
 
+    public function latestForDeal(int $tenantId, int $dealId): ?array
+    {
+        $stmt = Connection::get()->prepare('
+            SELECT * FROM analysis_results
+            WHERE tenant_id = :tenant_id AND deal_id = :deal_id
+            ORDER BY updated_at DESC, id DESC
+            LIMIT 1
+        ');
+        $stmt->execute(['tenant_id' => $tenantId, 'deal_id' => $dealId]);
+        return $stmt->fetch() ?: null;
+    }
+
     private function findExisting(int $tenantId, int $dealId, string $fileId): ?array
     {
         $stmt = Connection::get()->prepare('

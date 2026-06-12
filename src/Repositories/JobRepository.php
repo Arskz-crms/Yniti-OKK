@@ -45,6 +45,15 @@ class JobRepository
         return $stmt->fetch() ?: null;
     }
 
+    public function findLatestForDeal(int $tenantId, int $dealId): ?array
+    {
+        $stmt = Connection::get()->prepare(
+            'SELECT * FROM jobs WHERE tenant_id = :tenant_id AND deal_id = :deal_id ORDER BY updated_at DESC, id DESC LIMIT 1'
+        );
+        $stmt->execute(['tenant_id' => $tenantId, 'deal_id' => $dealId]);
+        return $stmt->fetch() ?: null;
+    }
+
     public function nextPending(int $limit = 3): array
     {
         $stmt = Connection::get()->prepare(

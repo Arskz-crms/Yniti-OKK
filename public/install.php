@@ -2,6 +2,7 @@
 require __DIR__ . '/../src/autoload.php';
 use App\Config\Env;
 use App\Repositories\TenantRepository;
+use App\Services\BitrixService;
 use App\Utils\Logger;
 Env::load(__DIR__ . '/../.env');
 try {
@@ -16,6 +17,23 @@ try {
     }
     $tenant = (new TenantRepository())->upsertFromAuth($auth);
     Logger::info('App installed', ['tenant_id' => $tenant['id'], 'domain' => $tenant['domain'], 'has_access_token' => !empty($tenant['access_token']), 'has_refresh_token' => !empty($tenant['refresh_token'])]);
+    try {
+        $appUrl = rtrim((string)Env::get('APP_URL', ''), '/');
+        if (!$appUrl) {
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $appUrl = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? '');
+        }
+
+        (new BitrixService($tenant))->call('placement.bind', [
+            'PLACEMENT' => 'CRM_DEAL_DETAIL_TAB',
+            'HANDLER' => $appUrl . '/public/deal-tab.php',
+            'TITLE' => 'Проверка ИИ ОКК',
+            'DESCRIPTION' => 'Статус проверки ИИ ОКК',
+        ]);
+        Logger::info('Bitrix placement bound', ['placement' => 'CRM_DEAL_DETAIL_TAB', 'handler' => $appUrl . '/public/deal-tab.php']);
+    } catch (Throwable $e) {
+        Logger::error('Bitrix placement bind failed', ['error' => $e->getMessage()]);
+    }
     $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
     session_set_cookie_params([
         'lifetime' => 0,
